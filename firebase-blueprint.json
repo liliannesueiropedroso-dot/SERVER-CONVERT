@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado del desarrollador autenticado con Google.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID de Firebase Auth del propietario."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre visible del usuario."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Correo electrónico verificado (PII aislada al propietario)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL opcional del avatar."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación del servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de última actualización."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "GameProject": {
+      "title": "GameProject",
+      "description": "Metadatos y configuración de empaquetado de un juego HTML5 importado.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario del proyecto."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre del juego."
+        },
+        "sourceFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Nombre del archivo ZIP original."
+        },
+        "totalFiles": {
+          "type": "number",
+          "description": "Cantidad de archivos dentro del ZIP."
+        },
+        "totalBytes": {
+          "type": "number",
+          "description": "Tamaño descomprimido total en bytes."
+        },
+        "hasServerCalls": {
+          "type": "boolean",
+          "description": "Indica si se detectaron llamadas de red o servidor."
+        },
+        "serverPatternCount": {
+          "type": "number",
+          "description": "Número de coincidencias de servidor detectadas."
+        },
+        "detectedSdks": {
+          "type": "array",
+          "description": "Lista acotada de SDKs detectados en el código fuente (máximo 10)."
+        },
+        "steamAppId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[0-9]+$",
+          "description": "Steam App ID numérico."
+        },
+        "steamDepotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12,
+          "pattern": "^[0-9]+$",
+          "description": "Steam Depot ID numérico."
+        },
+        "steamFullscreen": {
+          "type": "boolean",
+          "description": "Abrir en pantalla completa en Steam."
+        },
+        "steamOfflineShim": {
+          "type": "boolean",
+          "description": "Activar eliminador de servidor offline en Steam."
+        },
+        "androidPackageId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "description": "Application ID de Android para Google Play."
+        },
+        "androidVersionName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
+          "description": "Versión legible (ej. 1.0.0)."
+        },
+        "androidVersionCode": {
+          "type": "number",
+          "description": "Código entero incremental para Google Play."
+        },
+        "androidOrientation": {
+          "type": "string",
+          "enum": ["landscape", "portrait", "sensor"],
+          "description": "Orientación de pantalla en Android."
+        },
+        "androidUseAdMob": {
+          "type": "boolean",
+          "description": "Incluir plugin AdMob en Capacitor."
+        },
+        "androidAdMobAppId": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "App ID opcional de AdMob."
+        },
+        "selectedPortal": {
+          "type": "string",
+          "enum": ["poki", "crazygames", "gamepix", "gamedistribution", "y8", "yandex", "itch"],
+          "description": "Portal web seleccionado para inyección de SDK."
+        },
+        "portalGameId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Game ID asignado por el portal."
+        },
+        "portalAppId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "App ID opcional (ej. Y8)."
+        },
+        "offlineMode": {
+          "type": "boolean",
+          "description": "Inyectar shim offline en exportaciones."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo de actualización."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sourceFileName",
+        "totalFiles",
+        "totalBytes",
+        "hasServerCalls",
+        "serverPatternCount",
+        "detectedSdks",
+        "steamAppId",
+        "steamDepotId",
+        "steamFullscreen",
+        "steamOfflineShim",
+        "androidPackageId",
+        "androidVersionName",
+        "androidVersionCode",
+        "androidOrientation",
+        "androidUseAdMob",
+        "androidAdMobAppId",
+        "selectedPortal",
+        "portalGameId",
+        "portalAppId",
+        "offlineMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExportRecord": {
+      "title": "ExportRecord",
+      "description": "Registro inmutable de una exportación/empaquetado generado por el usuario.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del propietario."
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del proyecto padre."
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["steam", "android", "portal"],
+          "description": "Plataforma destino."
+        },
+        "targetLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Etiqueta legible del destino."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Nombre del ZIP generado."
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "Tamaño del archivo ZIP exportado en bytes."
+        },
+        "sdkInjected": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "SDK inyectado en el paquete."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca de tiempo del servidor."
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectId",
+        "targetType",
+        "targetLabel",
+        "fileName",
+        "sizeBytes",
+        "sdkInjected",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado del usuario (solo lectura/escritura por el propio usuario)."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/GameProject" },
+      "description": "Proyectos HTML5 importados y sus configuraciones de compilación por propietario."
+    },
+    "/projects/{projectId}/exports/{exportId}": {
+      "schema": { "$ref": "#/entities/ExportRecord" },
+      "description": "Historial de compilaciones y paquetes exportados por proyecto."
+    }
+  }
+}

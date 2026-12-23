@@ -1,0 +1,6 @@
+{
+  "name": "PortForge",
+  "description": "Estudio profesional para importar juegos HTML5 en ZIP, eliminar dependencias de servidor, inyectar SDKs oficiales de portales (Poki, CrazyGames, GamePix, GameDistribution, Y8, Yandex Games, Itch.io) y generar paquetes listos para Steam (.exe) y Google Play (.aab).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

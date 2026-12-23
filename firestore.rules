@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.uid is string && data.uid == request.auth.uid && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameProject(data) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 160
+        && data.totalFiles is number && data.totalFiles >= 1 && data.totalFiles <= 50000
+        && data.totalBytes is number && data.totalBytes >= 0 && data.totalBytes <= 2147483648
+        && data.hasServerCalls is bool
+        && data.serverPatternCount is number && data.serverPatternCount >= 0 && data.serverPatternCount <= 5000
+        && data.detectedSdks is list && data.detectedSdks.size() <= 10
+        && (data.detectedSdks.size() == 0 || (data.detectedSdks[0] is string && data.detectedSdks[0].size() <= 40))
+        && data.steamAppId is string && data.steamAppId.size() >= 1 && data.steamAppId.size() <= 12 && data.steamAppId.matches('^[0-9]+$')
+        && data.steamDepotId is string && data.steamDepotId.size() >= 1 && data.steamDepotId.size() <= 12 && data.steamDepotId.matches('^[0-9]+$')
+        && data.steamFullscreen is bool
+        && data.steamOfflineShim is bool
+        && data.androidPackageId is string && data.androidPackageId.size() >= 3 && data.androidPackageId.size() <= 120 && data.androidPackageId.matches('^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$')
+        && data.androidVersionName is string && data.androidVersionName.size() >= 1 && data.androidVersionName.size() <= 24 && data.androidVersionName.matches('^[0-9]+\\.[0-9]+(\\.[0-9]+)?$')
+        && data.androidVersionCode is number && data.androidVersionCode >= 1 && data.androidVersionCode <= 2100000000
+        && data.androidOrientation in ['landscape', 'portrait', 'sensor']
+        && data.androidUseAdMob is bool
+        && data.androidAdMobAppId is string && data.androidAdMobAppId.size() <= 80
+        && data.selectedPortal in ['poki', 'crazygames', 'gamepix', 'gamedistribution', 'y8', 'yandex', 'itch']
+        && data.portalGameId is string && data.portalGameId.size() <= 120
+        && data.portalAppId is string && data.portalAppId.size() <= 120
+        && data.offlineMode is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExportRecord(data, projectId) {
+      return data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.projectId is string && data.projectId == projectId && isValidId(data.projectId)
+        && data.targetType in ['steam', 'android', 'portal']
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 80
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 2147483648
+        && data.sdkInjected is string && data.sdkInjected.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // Private user profiles (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // HTML5 game projects scoped per owner
+    match /projects/{projectId} {
+      allow get: if isVerified() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(projectId)
+        && isValidGameProject(incoming())
+        && incoming().keys().hasAll([
+          'ownerId', 'name', 'sourceFileName', 'totalFiles', 'totalBytes',
+          'hasServerCalls', 'serverPatternCount', 'detectedSdks',
+          'steamAppId', 'steamDepotId', 'steamFullscreen', 'steamOfflineShim',
+          'androidPackageId', 'androidVersionName', 'androidVersionCode',
+          'androidOrientation', 'androidUseAdMob', 'androidAdMobAppId',
+          'selectedPortal', 'portalGameId', 'portalAppId', 'offlineMode',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'name', 'sourceFileName', 'totalFiles', 'totalBytes',
+          'hasServerCalls', 'serverPatternCount', 'detectedSdks',
+          'steamAppId', 'steamDepotId', 'steamFullscreen', 'steamOfflineShim',
+          'androidPackageId', 'androidVersionName', 'androidVersionCode',
+          'androidOrientation', 'androidUseAdMob', 'androidAdMobAppId',
+          'selectedPortal', 'portalGameId', 'portalAppId', 'offlineMode',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidGameProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sourceFileName', 'totalFiles', 'totalBytes',
+          'hasServerCalls', 'serverPatternCount', 'detectedSdks',
+          'steamAppId', 'steamDepotId', 'steamFullscreen', 'steamOfflineShim',
+          'androidPackageId', 'androidVersionName', 'androidVersionCode',
+          'androidOrientation', 'androidUseAdMob', 'androidAdMobAppId',
+          'selectedPortal', 'portalGameId', 'portalAppId', 'offlineMode',
+          'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // Immutable export history records under parent project (Master Gate)
+      match /exports/{exportId} {
+        allow get: if isVerified() && isValidId(projectId) && isValidId(exportId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow list: if isVerified() && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(projectId) && isValidId(exportId)
+          && isValidExportRecord(incoming(), projectId)
+          && incoming().keys().hasAll([
+            'ownerId', 'projectId', 'targetType', 'targetLabel',
+            'fileName', 'sizeBytes', 'sdkInjected', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'projectId', 'targetType', 'targetLabel',
+            'fileName', 'sizeBytes', 'sdkInjected', 'createdAt'
+          ])
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(exportId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
